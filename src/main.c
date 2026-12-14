@@ -20,7 +20,8 @@
  * The sound is in engine.c, drums.c and synths.c; the colors are in themes.h. */
 #include "groove.h"
 #include "themes.h"
-#include "song_bank.h
+#include "song_bank.h"
+
 /* ---- the layout, the same on every page */
 #define HEAD_H 24
 #define BODY_Y 26
@@ -36,8 +37,6 @@ enum { PG_PATTERN,
        PG_MIDI,
        PAGES };
 static const char *const PAGE_NAME[PAGES] = {"PATTERN", "SOUND", "MIX", "FX", "GLOBAL", "SCOPE", "MIDI IN"};
-/* the buttons by what they do. The SMK-37's labels differ: PATCH opens the sound, PARA the mix, NOTE REPEAT sets a
- * ratchet (there is no arpeggiator here, so its ARP is free) */
 #if FOMA_SMK37
 #define B_SOUND BTN_PATCH
 #define B_MIX BTN_PARA
@@ -96,7 +95,7 @@ enum { P_TUNE,
        P_THEME,
        P_DTIME,
        P_DFDBK,
-       P_SE0, /* a synth engine's eight */
+       P_SE0,
        P_SE1,
        P_SE2,
        P_SE3,
@@ -111,7 +110,7 @@ enum { P_TUNE,
        P_FENV,
        P_PRESET,
        P_MONO,
-       P_MCH, /* a MIDI track's */
+       P_MCH,
        P_PROG,
        P_GATE,
        P_VELO,
@@ -124,7 +123,7 @@ enum { P_TUNE,
        P_CCN2,
        P_CCN3,
        P_CLOCK,
-       P_RSEND, /* the effects (fx.c) */
+       P_RSEND,
        P_CSEND,
        P_DUCK,
        P_RSIZE,
@@ -137,11 +136,11 @@ enum { P_TUNE,
        P_DTYPE,
        P_CCOUT,
        P_LIGHTS,
-       P_MIDIIN, /* MIDI in */
+       P_MIDIIN,
        P_SYNC,
        P_SELCH,
        P_RXCH,
-       P_NONE, /* an empty knob */
+       P_NONE,
        PARAMS };
 static const struct {
   const char *name;
@@ -151,7 +150,7 @@ static const struct {
     [P_DECAY] = {"DECAY", 0, 127, F_NUM},
     [P_TONE] = {"TONE", 0, 127, F_NUM},
     [P_LEVEL] = {"LEVEL", 0, 127, F_NUM},
-    [P_MACHINE] = {"MACHINE", 0, 0, F_MACHINE}, /* up to: phi() */
+    [P_MACHINE] = {"MACHINE", 0, 0, F_MACHINE},
     [P_VOICE] = {"VOICE", 0, 0, F_VOICE},
     [P_EXTRA] = {"EXTRA", 0, 127, F_NUM},
     [P_SEND] = {"DELAY", 0, 127, F_NUM},
@@ -168,7 +167,7 @@ static const struct {
     [P_THEME] = {"THEME", 0, THEME_COUNT - 1, F_THEME},
     [P_DTIME] = {"TIME", 1, 16, F_16TH},
     [P_DFDBK] = {"FDBK", 0, 127, F_NUM},
-    [P_SE0] = {"", 0, 0, F_ENGINE}, /* names, ranges: the engine's (synth_param) */
+    [P_SE0] = {"", 0, 0, F_ENGINE},
     [P_SE1] = {"", 0, 0, F_ENGINE},
     [P_SE2] = {"", 0, 0, F_ENGINE},
     [P_SE3] = {"", 0, 0, F_ENGINE},
@@ -180,14 +179,14 @@ static const struct {
     [P_DEC] = {"DECAY", 0, 127, F_NUM},
     [P_SUS] = {"SUSTN", 0, 127, F_NUM},
     [P_REL] = {"RELEASE", 0, 127, F_NUM},
-    [P_FENV] = {"ENV>FLT", 0, 127, F_BIPOLAR}, /* -64..63: plo() */
+    [P_FENV] = {"ENV>FLT", 0, 127, F_BIPOLAR},
     [P_PRESET] = {"PRESET", 0, 0, F_PRESET},
     [P_MONO] = {"MONO", 0, 1, F_ONOFF},
     [P_MCH] = {"CHAN", 0, 15, F_CHAN},
     [P_PROG] = {"PROG", 0, 128, F_PROG},
     [P_GATE] = {"GATE", 1, GATE_TIE, F_GATE},
     [P_VELO] = {"VELO", 1, 127, F_NUM},
-    [P_CC0] = {"CC", 0, 127, F_NUM}, /* named by their number: pname() */
+    [P_CC0] = {"CC", 0, 127, F_NUM},
     [P_CC1] = {"CC", 0, 127, F_NUM},
     [P_CC2] = {"CC", 0, 127, F_NUM},
     [P_CC3] = {"CC", 0, 127, F_NUM},
@@ -219,12 +218,11 @@ static const struct {
 static int knobs[4];
 
 static int machine_of(int t) { return song.track[t].machine; }
-static int is_synth(int t) { return machine_synth(machine_of(t)); } /* a synth engine: notes */
+static int is_synth(int t) { return machine_synth(machine_of(t)); }
 static int engine_of(int t) { return machine_engine(machine_of(t)); }
-
 static int is_se(int id) { return id >= P_SE0 && id <= P_SE7; }
 
-static int phi(int id) { /* a parameter's highest value */
+static int phi(int id) {
   synth_param_t sp;
   if (is_se(id)) {
     synth_param(track, id - P_SE0, &sp);
@@ -237,7 +235,7 @@ static int phi(int id) { /* a parameter's highest value */
                                             : PARAM[id].hi;
 }
 
-static int plo(int id) { /* and its lowest */
+static int plo(int id) {
   synth_param_t sp;
   if (is_se(id)) {
     synth_param(track, id - P_SE0, &sp);
@@ -246,8 +244,8 @@ static int plo(int id) { /* and its lowest */
   return id == P_FENV ? -64 : PARAM[id].lo;
 }
 
-static const char *pname(int id) {  /* EXTRA is what the voice's original called it; a synth has notes */
-  if (id >= P_CC0 && id <= P_CC3) { /* a controller by its number: CC74 */
+static const char *pname(int id) {
+  if (id >= P_CC0 && id <= P_CC3) {
     static char s[4][8];
     char *o = s[id - P_CC0];
     o[0] = 'C', o[1] = 'C';
@@ -275,7 +273,7 @@ static const char *pname(int id) {  /* EXTRA is what the voice's original called
 
 static int is_midi(int t) { return machine_midi(machine_of(t)); }
 
-static int nearest_voice(int m, int v) { /* the voice of machine m nearest v that it has (a kit lacks some) */
+static int nearest_voice(int m, int v) {
   int hi = machine_voices(m) - 1;
   v = v < 0 ? 0 : v > hi ? hi
                          : v;
@@ -290,7 +288,6 @@ static int nearest_voice(int m, int v) { /* the voice of machine m nearest v tha
   return v;
 }
 
- subpages, subpage_name {
 static int subpages(void) {
   return page == PG_GLOBAL ? 4 + FOMA_BLUETOOTH : page == PG_FX       ? 4
                                               : page != PG_SOUND      ? 1
@@ -299,7 +296,7 @@ static int subpages(void) {
                                                                       : 2;
 }
 
-static const char *subpage_name(int i) { /* the tabs on the SOUND and GLOBAL pages */
+static const char *subpage_name(int i) {
 #if FOMA_BLUETOOTH
   static const char *const GLOBAL[5] = {"TEMPO", "SETUP", "MIDI", "BT", "SONGS"};
 #else
@@ -318,43 +315,14 @@ static void pick_knobs(int *k) {
   static const uint8_t DRUM_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE};
   static const uint8_t DRUM_PLAY[4] = {P_TUNE, P_DECAY, P_TONE, P_LEVEL};
   static const uint8_t DRUM_MORE[4] = {P_MACHINE, P_VOICE, P_EXTRA, P_SEND};
-  static const uint8_t SYN_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE}; /* SLIDE: the SEL button */
+  static const uint8_t SYN_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE};
   static const uint8_t SE[5][4] = {{P_SE0, P_SE1, P_SE2, P_SE3}, {P_SE4, P_SE5, P_SE6, P_SE7}, {P_ATK, P_DEC, P_SUS, P_REL}, {P_PRESET, P_FENV, P_LEVEL, P_SEND}, {P_GATE, P_MONO, P_SLIDE, P_TUNE}};
   static const uint8_t MIX[4] = {P_LEVEL, P_SEND, P_RSEND, P_MUTE};
   static const uint8_t FX[4][4] = {{P_SEND, P_RSEND, P_CSEND, P_DUCK}, {P_DTIME, P_DFDBK, P_RSIZE, P_RDAMP}, {P_CRATE, P_CDEPTH, P_PUMP, P_NONE}, {P_FILTER, P_RESO, P_DRIVE, P_DTYPE}};
   static const uint8_t GLOBAL[3][4] = {{P_BPM, P_SWING, P_LENGTH, P_THEME}, {P_CLOCK, P_CCOUT, P_LIGHTS, P_NONE}, {P_MIDIIN, P_SYNC, P_SELCH, P_RXCH}};
   static const uint8_t MIDI[3][4] = {{P_MCH, P_PROG, P_GATE, P_VELO}, {P_CC0, P_CC1, P_CC2, P_CC3}, {P_CCN0, P_CCN1, P_CCN2, P_CCN3}};
-  static const uint8_t NONE[4] = {P_NONE, P_NONE, P_NONE, P_NONE}; /* (GLOBAL's BT / SONGS: KNOB 1 moves its cursor) */
-  const uint8_t *src = page == PG_GLOBAL && sub >= 3               ? NONE        
-  return page == PG_GLOBAL ? 3 + FOMA_BLUETOOTH : page == PG_FX       ? 4
-                                              : page != PG_SOUND      ? 1
-                                              : engine_of(track) >= 0 ? 5
-                                              : is_midi(track)        ? 3
-                                                                      : 2;
-}
-
-static const char *subpage_name(int i) { /* the tabs on the SOUND and GLOBAL pages */
-  static const char *const DRUM[2] = {"PLAY", "MORE"}, *const SE[3] = {"ENV", "PATCH", "PLAY"}, *const MIDI[3] = {"NOTE", "CC", "CC#"},
-                           *const GLOBAL[4] = {"TEMPO", "SETUP", "MIDI", "BT"}, *const FX[4] = {"SENDS", "SPACE", "MOTION", "MASTER"};
-  int e = engine_of(track);
-  return page == PG_GLOBAL ? GLOBAL[i & 3] : page == PG_FX ? FX[i & 3]
-                                         : e >= 0          ? (i < 2 ? synth_page(e, i) : SE[i - 2])
-                                         : is_midi(track)  ? MIDI[i % 3]
-                                                           : DRUM[i & 1];
-}
-
-static void pick_knobs(int *k) {
-  static const uint8_t DRUM_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE};
-  static const uint8_t DRUM_PLAY[4] = {P_TUNE, P_DECAY, P_TONE, P_LEVEL};
-  static const uint8_t DRUM_MORE[4] = {P_MACHINE, P_VOICE, P_EXTRA, P_SEND};
-  static const uint8_t SYN_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE}; /* SLIDE: the SEL button */
-  static const uint8_t SE[5][4] = {{P_SE0, P_SE1, P_SE2, P_SE3}, {P_SE4, P_SE5, P_SE6, P_SE7}, {P_ATK, P_DEC, P_SUS, P_REL}, {P_PRESET, P_FENV, P_LEVEL, P_SEND}, {P_GATE, P_MONO, P_SLIDE, P_TUNE}};
-  static const uint8_t MIX[4] = {P_LEVEL, P_SEND, P_RSEND, P_MUTE};
-  static const uint8_t FX[4][4] = {{P_SEND, P_RSEND, P_CSEND, P_DUCK}, {P_DTIME, P_DFDBK, P_RSIZE, P_RDAMP}, {P_CRATE, P_CDEPTH, P_PUMP, P_NONE}, {P_FILTER, P_RESO, P_DRIVE, P_DTYPE}};
-  static const uint8_t GLOBAL[3][4] = {{P_BPM, P_SWING, P_LENGTH, P_THEME}, {P_CLOCK, P_CCOUT, P_LIGHTS, P_NONE}, {P_MIDIIN, P_SYNC, P_SELCH, P_RXCH}};
-  static const uint8_t MIDI[3][4] = {{P_MCH, P_PROG, P_GATE, P_VELO}, {P_CC0, P_CC1, P_CC2, P_CC3}, {P_CCN0, P_CCN1, P_CCN2, P_CCN3}};
-  static const uint8_t NONE[4] = {P_NONE, P_NONE, P_NONE, P_NONE}; /* (GLOBAL's BT: KNOB 1 moves its cursor) */
-  const uint8_t *src = page == PG_GLOBAL && sub == 3               ? NONE
+  static const uint8_t NONE[4] = {P_NONE, P_NONE, P_NONE, P_NONE};
+  const uint8_t *src = page == PG_GLOBAL && sub >= 3               ? NONE
                        : page == PG_MIX || page >= PG_SCOPE        ? MIX
                        : page == PG_FX                             ? FX[sub & 3]
                        : page == PG_GLOBAL                         ? GLOBAL[sub % 3]
@@ -368,11 +336,10 @@ static void pick_knobs(int *k) {
   }
 }
 
-/* the pattern on screen (and edited): the one playing. A new one (song.pattern) takes over at the end of it */
 static int shown(void) { return playing ? cur_pattern : song.pattern; }
 static pattern_t *pat(void) { return &song.pat[shown()]; }
 
-static uint8_t *pbyte(int id) { /* the byte behind a parameter, if it is one */
+static uint8_t *pbyte(int id) {
   track_t *d = &song.track[track];
   switch (id) {
     case P_TUNE:
@@ -492,7 +459,7 @@ static int pget(int id) {
       return song.track[track].fenv;
     case P_STACC:
       return !!(pat()->flag[track][cursor] & STEP_ACC);
-    case P_STVOICE: /* -1: a rest */
+    case P_STVOICE:
       return pat()->flag[track][cursor] & STEP_ON ? pat()->val[track][cursor] : -1;
     case P_STSLIDE:
       return !!(pat()->flag[track][cursor] & STEP_SLIDE);
@@ -520,14 +487,14 @@ static void pset(int id, int v) {
     *b = (uint8_t)v;
     if (id == P_PRESET) {
       synth_load(track, v);
-    } else if (id == P_MACHINE && engine_of(track) >= 0) { /* a synth engine: its first preset */
+    } else if (id == P_MACHINE && engine_of(track) >= 0) {
       synth_load(track, 0);
-    } else if (id == P_MACHINE && !is_synth(track)) { /* a kit: a voice it has (not a note, not one it lacks) */
+    } else if (id == P_MACHINE && !is_synth(track)) {
       song.track[track].voice = (uint8_t)nearest_voice(v, song.track[track].voice);
     }
   } else if (id == P_STEP) {
     cursor = v;
-  } else if (id == P_STACC || id == P_STSLIDE) { /* on a rest: the step comes on too */
+  } else if (id == P_STACC || id == P_STSLIDE) {
     uint8_t *f = &pat()->flag[track][cursor];
     if (v && !(*f & STEP_ON)) {
       pat()->val[track][cursor] = song.track[track].voice;
@@ -541,7 +508,7 @@ static void pset(int id, int v) {
     } else {
       pat()->val[track][cursor] = (uint8_t)v;
       *f |= STEP_ON;
-      song.track[track].voice = (uint8_t)v; /* new steps get it too */
+      song.track[track].voice = (uint8_t)v;
     }
   } else if (id == P_MUTE) {
     flip16(&song.mute, track, v);
@@ -551,7 +518,7 @@ static void pset(int id, int v) {
 static void pformat(int id, int v, char *out) {
   const char *s = 0;
   int n;
-  if (id == P_DUCK && !track) { /* track 1 is what ducks the others */
+  if (id == P_DUCK && !track) {
     out[0] = 'K', out[1] = 'E', out[2] = 'Y', out[3] = 0;
     return;
   }
@@ -589,7 +556,7 @@ static void pformat(int id, int v, char *out) {
       return;
     }
     case F_PCT:
-      format_int(out, 50 + v / 4); /* the swung 16th's share of the pair */
+      format_int(out, 50 + v / 4);
       return;
     case F_BIPOLAR:
       out[0] = v < 0 ? '-' : '+';
@@ -612,7 +579,7 @@ static void pformat(int id, int v, char *out) {
       }
       format_int(out, v - 1);
       return;
-    case F_FILTER: /* LP or HP and how far, OFF in the middle */
+    case F_FILTER:
       if (v == 64) {
         s = "OFF";
         break;
@@ -674,13 +641,12 @@ static void pformat(int id, int v, char *out) {
       return;
   }
   int i = 0;
-  for (; s[i] && i < 7; i++) { /* (7: what fits a knob) */
+  for (; s[i] && i < 7; i++) {
     out[i] = s[i];
   }
   out[i] = 0;
 }
 
-/* ---- drawing helpers */
 static int len(const char *s) {
   int n = 0;
   while (s[n]) {
@@ -694,7 +660,6 @@ static void text_center(int x, int w, int y, const char *s, uint16_t color, int 
 }
 
 static uint16_t tcolor(int t) { return (song.mute >> t & 1) ? th->dim : th->track[t]; }
-
 static const char *track_short(int t) { return machine_label(machine_of(t)); }
 
 static int append(char *out, int i, const char *a) {
@@ -705,7 +670,7 @@ static int append(char *out, int i, const char *a) {
   return i;
 }
 
-static void track_title(int t, char *out, int label) { /* "3 909 CH", "9 ANALOG A1"; label: "9 ANA A1" */
+static void track_title(int t, char *out, int label) {
   out[0] = (char)('1' + t);
   out[1] = ' ';
   int i = append(out, 2, label ? machine_label(machine_of(t)) : machine_name(machine_of(t)));
@@ -713,19 +678,14 @@ static void track_title(int t, char *out, int label) { /* "3 909 CH", "9 ANALOG 
   append(out, i, voice_name(machine_of(t), song.track[t].voice));
 }
 
-/* MIDI IN's source as midi_read says it (0: any); 3 is Bluetooth (the fm1bt build: elsewhere any) */
 static int midi_src(void) { return song.midiin == 3 ? (FOMA_BLUETOOTH ? MIDI_BLE : 0) : song.midiin; }
 
-/* the MIDI clock (fm1.h): the song's tempo, or with SYNC on EXT the clock coming in on MIDI IN; CLOCK sends it */
 static void clock_setup(void) {
   clock_follow(song.sync ? (midi_src() ? midi_src() : MIDI_ANY) : 0);
   clock_send(song.clock);
   clock_tempo(song.bpm * 100u);
 }
 
-/* the tempo: the song's, or following a clock in, the clock's (-- before one comes) */
-/* a followed clock's tempo as shown: it moves on only when the measured one is 0.7 BPM away (a Bluetooth clock's
- * small wobble across a half BPM doesn't flicker it) */
 static uint32_t ext_bpm(void) {
   static uint32_t shown;
   uint32_t m = clock_bpm();
@@ -746,11 +706,10 @@ static void tempo_text(char *s) {
   }
 }
 
-/* ---- the header: page, track (or a message), pattern, tempo, transport */
 static char toast_msg[16];
 static uint32_t toast_until;
-static int picking = -1;   /* PRESETS is turning to this pattern (it is chosen once the knob rests) */
-static uint32_t picked_at; /* when it last turned */
+static int picking = -1;
+static uint32_t picked_at;
 
 static void draw_transport(void) {
   char s[12];
@@ -775,7 +734,7 @@ static void draw_transport(void) {
 static void draw_track_chip(void) {
   int x = text_width(PAGE_NAME[page], FONT_SMALL) + 16;
   rect(x, 0, 166 - x, HEAD_H, th->panel);
-  if (toast_until) { /* cut to the room there is */
+  if (toast_until) {
     char s[16];
     int n = 0;
     for (; toast_msg[n]; n++) {
@@ -790,7 +749,7 @@ static void draw_track_chip(void) {
   }
   char s[16];
   track_title(track, s, 0);
-  if (text_width(s, FONT_SMALL) + 10 > 164 - x) { /* too long for the room: the machine's label */
+  if (text_width(s, FONT_SMALL) + 10 > 164 - x) {
     track_title(track, s, 1);
   }
   int w = text_width(s, FONT_SMALL) + 10;
@@ -817,7 +776,6 @@ static void toast(const char *s) {
   draw_track_chip();
 }
 
-/* ---- the knob bar */
 static void draw_knob(int k) {
   int id = knobs[k], x = k * 60, v = pget(id);
   uint16_t c = th->knob[k];
@@ -839,7 +797,6 @@ static void draw_knob(int k) {
   rect(x + 4, KNOB_Y + 50, fill, 3, c);
   rect(x + 4 + fill, KNOB_Y + 50, 51 - fill, 3, th->off);
 }
-
 /* ---- PATTERN: 9 rows of 16 steps */
 #define GRID_Y 28
 #define ROW_H 16
@@ -854,8 +811,6 @@ static void draw_label(int t) {
   text_center(x, w, y, track_short(t), lit ? th->bg : tcolor(t), FONT_SMALL);
 }
 
-/* a drum step is colored by its voice (kicks like the first track's color, snares the second's ...);
- * a synth's by its track */
 static uint16_t voice_color(int t, int v) {
   static const uint8_t FAMILY[22] = {0, 0, 1, 1, 2, 2, 5, 5, 6, 3, 4, 4, 4, 7, 7, 3, 5, 5, 6, 6, 3, 2};
   int n = machine_voices(machine_of(t));
@@ -884,7 +839,7 @@ static void draw_cell(int t, int s) {
     rect(x + CELL_W - 2, y + 6, 2, 3, tcolor(t));
   }
   int r = RATCHET[(f & STEP_RAT) >> RAT_SHIFT];
-  if (on && r > 1) { /* a ratchet: the cell cut in its hits (up to 4), x6 and x8 underlined too */
+  if (on && r > 1) {
     int segs = r > 4 ? 4 : r;
     for (int k = 1; k < segs; k++) {
       rect(x + k * (CELL_W - 2) / segs, y + 3, 1, 12, th->bg);
@@ -917,8 +872,8 @@ static void draw_row(int t) {
   }
 }
 
-/* ---- SOUND: the track's name, its decay drawn, and what both knob pages hold */
-static void draw_tabs(void) { /* a page's pages of knobs, as tabs: SEL moves on */
+/* ---- SOUND */
+static void draw_tabs(void) {
   int n = subpages(), w = 232 / n;
   for (int i = 0; i < n; i++) {
     rect(4 + i * w, 160, w - 4, 20, i == sub ? th->accent : th->panel);
@@ -928,7 +883,7 @@ static void draw_tabs(void) { /* a page's pages of knobs, as tabs: SEL moves on 
 
 static void draw_sound(void) {
   rect(0, BODY_Y, SCREEN_W, BODY_H, th->bg);
-  if (is_midi(track)) { /* where it goes */
+  if (is_midi(track)) {
     const track_t *d = &song.track[track];
     char s[24] = "CHANNEL ";
     text(8, 30, "MIDI OUT", th->track[track], FONT_BIG);
@@ -940,29 +895,29 @@ static void draw_sound(void) {
     text(8, 116, "GATE", th->dim, FONT_SMALL);
     rect(80, 120, 150, 8, th->off);
     rect(80, 120, d->gate * 150 / 100, 8, th->track[track]);
-  } else if (engine_of(track) >= 0) { /* the engine, its preset, its envelope */
+  } else if (engine_of(track) >= 0) {
     const track_t *d = &song.track[track];
     uint16_t c = th->track[track];
     text(8, 30, machine_name(machine_of(track)), c, FONT_BIG);
     text(8, 62 - 12 + 4, synth_preset_name(engine_of(track), d->preset), th->text, FONT_SMALL);
     int x = 8, w = d->atk * 56 / 127 + 1, y0 = 140, top = 76, sus = y0 - d->sus * (y0 - top) / 127;
-    for (int i = 0; i < w; i++, x++) { /* attack */
+    for (int i = 0; i < w; i++, x++) {
       int h = (y0 - top) * (i + 1) / w;
       rect(x, y0 - h, 1, h + 1, c);
     }
     w = d->dec * 56 / 127 + 1;
-    for (int i = 0; i < w; i++, x++) { /* decay */
+    for (int i = 0; i < w; i++, x++) {
       int y = top + (sus - top) * (i + 1) / w;
       rect(x, y, 1, y0 - y + 1, c);
     }
-    rect(x, sus, 48, y0 - sus + 1, c); /* sustain */
+    rect(x, sus, 48, y0 - sus + 1, c);
     x += 48;
     w = d->rel * 56 / 127 + 1;
-    for (int i = 0; i < w; i++, x++) { /* release */
+    for (int i = 0; i < w; i++, x++) {
       int y = sus + (y0 - sus) * (i + 1) / w;
       rect(x, y, 1, y0 - y + 1, c);
     }
-  } else { /* the machine, the voice, and how it rings */
+  } else {
     uint8_t h[224];
     int v = song.track[track].voice, x = text(8, 30, machine_name(machine_of(track)), th->track[track], FONT_BIG);
     text(x + 10, 30, voice_name(machine_of(track), v), voice_color(track, v), FONT_BIG);
@@ -976,7 +931,7 @@ static void draw_sound(void) {
   draw_tabs();
 }
 
-/* ---- MIX: a strip per track */
+/* ---- MIX */
 static void draw_strip(int t) {
   int x = 3 + t * 26, h = song.track[t].level * 116 / 127;
   draw_label(t);
@@ -988,10 +943,10 @@ static void draw_strip(int t) {
   }
 }
 
-/* ---- FX: what each tab's knobs do, drawn */
+/* ---- FX */
 static void draw_fx(void) {
   rect(0, BODY_Y, SCREEN_W, 160 - BODY_Y, th->bg);
-  if (sub == 0) { /* SENDS: every track's three sends and its ducking */
+  if (sub == 0) {
     static const char *const ROW[4] = {"DLY", "REV", "CHO", "DCK"};
     for (int r = 0; r < 4; r++) {
       int y = 34 + r * 30;
@@ -1010,7 +965,7 @@ static void draw_fx(void) {
         }
       }
     }
-  } else if (sub == 1) { /* SPACE: the echoes, and the reverb's tail */
+  } else if (sub == 1) {
     text(8, 30, "DELAY", th->dim, FONT_SMALL);
     for (int s = 0; s < STEPS; s++) {
       rect(8 + s * 14, 96, 12, 2, (s & 3) ? th->off : th->beat);
@@ -1023,12 +978,12 @@ static void draw_fx(void) {
       h = h * song.dfdbk * 230 >> 15;
     }
     text(8, 104, "REVERB", th->dim, FONT_SMALL);
-    int len = 40 + song.rsize * 180 / 127, dk = 256 - (12000 / len); /* how long it rings; DAMP darkens it */
+    int len = 40 + song.rsize * 180 / 127, dk = 256 - (12000 / len);
     uint16_t c = song.rdamp > 80 ? th->dim : th->accent;
     for (int x = 0, a = 30 << 8; x < 224 && a > 255; x += 3, a = a * dk >> 8) {
       rect(8 + x, 152 - (a >> 8), 2, a >> 8, c);
     }
-  } else if (sub == 2) { /* MOTION: the chorus's sweep, and how a duck comes back */
+  } else if (sub == 2) {
     text(8, 30, "CHORUS", th->dim, FONT_SMALL);
     int per = 200 - song.crate * 180 / 127, amp = 2 + song.cdepth * 18 / 127;
     for (int x = 0; x < 224; x++) {
@@ -1036,12 +991,12 @@ static void draw_fx(void) {
       rect(8 + x, 70 - tri, 1, 2, th->accent);
     }
     text(8, 100, "DUCK", th->dim, FONT_SMALL);
-    int back = 4 + song.pump * 52 / 127; /* pixels to come back, per beat of 56 */
+    int back = 4 + song.pump * 52 / 127;
     for (int x = 0; x < 224; x++) {
       int p = x % 56, g = p >= back ? 40 : 4 + p * 36 / back;
       rect(8 + x, 152 - g, 1, g, (x % 56) < 2 ? tcolor(0) : th->off);
     }
-  } else { /* MASTER: the filter's shape, and what the distortion does to a wave */
+  } else {
     text(8, 30, "FILTER", th->dim, FONT_SMALL);
     int f = song.filter, cut = f < 64 ? 4 + f * 100 / 63 : 4 + (f - 65) * 100 / 62, bump = song.reso * 20 / 127;
     for (int x = 0; x < 108; x++) {
@@ -1067,11 +1022,11 @@ static void draw_fx(void) {
   draw_tabs();
 }
 
-/* ---- SCOPE: the output, from a rising zero crossing, 2 frames a pixel (~10 ms across) */
+/* ---- SCOPE */
 #define SCOPE_X 8
 #define SCOPE_W 224
 #define SCOPE_MID 100
-static uint8_t scope_lo[SCOPE_W], scope_hi[SCOPE_W]; /* what each column has drawn */
+static uint8_t scope_lo[SCOPE_W], scope_hi[SCOPE_W];
 
 static void draw_scope(int all) {
   static uint32_t next;
@@ -1086,7 +1041,7 @@ static void draw_scope(int all) {
       scope_lo[x] = scope_hi[x] = SCOPE_MID;
     }
   }
-  uint32_t end = scope_at, start = end - SCOPE_LEN + 1, at = end - SCOPE_W * 2; /* (no crossing: the latest) */
+  uint32_t end = scope_at, start = end - SCOPE_LEN + 1, at = end - SCOPE_W * 2;
   for (uint32_t i = end - SCOPE_W * 2; i > start; i--) {
     if (scope[(i - 1) & (SCOPE_LEN - 1)] < 0 && scope[i & (SCOPE_LEN - 1)] >= 0) {
       at = i;
@@ -1113,10 +1068,9 @@ static void draw_scope(int all) {
 }
 
 #define MLOG 9
-static uint8_t mlog[MLOG][3]; /* the last messages in (midi_in() keeps them) */
+static uint8_t mlog[MLOG][3];
 static uint32_t mlog_n;
 
-/* ---- MIDI IN: the last messages that came in, newest at the bottom, colored by the track they reach */
 static void note_name(int n, char *o) {
   static const char NAME[12][3] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
   int i = 0;
@@ -1140,14 +1094,11 @@ static void put_int(char *s, int *n, int v) {
 }
 
 #if FOMA_BLUETOOTH
-/* Bluetooth MIDI devices: the one picked on the BLUETOOTH page (song.btdev, saved with SAVE) is connected to whenever
- * it's around (bt_link, in loop()). A computer or phone can still connect to the FM-1 while it's not linked */
 static int bt_picked(void) {
   return song.btdev[0] | song.btdev[1] | song.btdev[2] | song.btdev[3] | song.btdev[4] | song.btdev[5] || song.btname[0];
 }
 static int bt_linked(bt_status_t *b) { return b->ble_role && b->ble_state == BLE_READY; }
 
-/* the MIDI IN page's last line */
 static void draw_bt(void) {
   static const char *const ST[] = {"OFF", "OFF", "WAITING", "LOOKING", "CONNECTING", "CONNECTING", "CONNECTED", "CONNECTED", "OFF"};
   bt_status_t b;
@@ -1165,8 +1116,6 @@ static void draw_bt(void) {
   text(8, 164, s, b.ble_state == BLE_READY ? th->accent : th->dim, FONT_SMALL);
 }
 
-/* GLOBAL's BT tab: the BLE MIDI devices around (it looks for them while it's shown), KNOB 1 moves the cursor, OCT+
- * picks the device under it, OCT- forgets the one picked */
 #define BT_ROWS 4
 static int bt_tab(void) { return page == PG_GLOBAL && sub == 3; }
 static int bt_cur;
@@ -1212,7 +1161,7 @@ static void draw_btpage(int all) {
                                                   : th->text;
     text(8, y, i == mine ? "*" : " ", c, FONT_SMALL);
     text(20, y, nm, c, FONT_SMALL);
-    for (int k = 0; k < 3; k++) { /* the signal: three bars */
+    for (int k = 0; k < 3; k++) {
       rect(212 + k * 7, y + 10 - 3 * k, 5, 3 + 3 * k, k < bars ? c : (i == bt_cur ? th->bg : th->dim));
     }
   }
@@ -1224,7 +1173,7 @@ static void draw_btpage(int all) {
   }
 }
 
-static void bt_turn(int d) { /* KNOB 1 on the BLUETOOTH page */
+static void bt_turn(int d) {
   if (d) {
     bt_cur += d > 0 ? 1 : -1;
     bt_cur = bt_cur < 0 ? 0 : bt_cur;
@@ -1252,7 +1201,7 @@ static void draw_midi(int all) {
     draw_bt();
     return;
   }
-  int lines = mlog_n < MLOG - FOMA_BLUETOOTH ? (int)mlog_n : MLOG - FOMA_BLUETOOTH; /* (Bluetooth: the last line's) */
+  int lines = mlog_n < MLOG - FOMA_BLUETOOTH ? (int)mlog_n : MLOG - FOMA_BLUETOOTH;
   for (int k = 0; k < lines; k++) {
     const uint8_t *m = mlog[(mlog_n - lines + k) % MLOG];
     int ch = m[0] & 15, kind = m[0] & 0xF0, n = 0;
@@ -1295,8 +1244,8 @@ static void draw_midi(int all) {
   draw_bt();
 }
 
-/* ---- GLOBAL: the tempo, the theme, the load */
-static void draw_cpu(void) { /* how much of the time the sound takes (on the FM-1: the emulator's clock is not real) */
+/* ---- GLOBAL & SONGS */
+static void draw_cpu(void) {
   rect(120, 30, 116, 32, th->bg);
 #ifdef __wasm__
   text(120, 30, "CPU: ON FM-1", th->dim, FONT_SMALL);
@@ -1314,7 +1263,6 @@ static void draw_cpu(void) { /* how much of the time the sound takes (on the FM-
 #endif
 }
 
-static void draw_btpage(int all);
 static int songs_tab(void) { return page == PG_GLOBAL && sub == 3 + FOMA_BLUETOOTH; }
 static int song_cur = 0;
 
@@ -1360,7 +1308,7 @@ static void songs_turn(int d) {
 
 static void draw_global(void) {
   char s[16];
-  if (bt_tab()) { /* BT: the Bluetooth MIDI devices */
+  if (bt_tab()) {
     draw_btpage(1);
     return;
   }
@@ -1368,17 +1316,10 @@ static void draw_global(void) {
     draw_songs_page(1);
     return;
   }
-static void draw_global(void) {
-  char s[16];
-  if (sub == 3) { /* BT: the Bluetooth MIDI devices */
-    draw_btpage(1);
-    return;
-  }
   rect(0, BODY_Y, SCREEN_W, BODY_H, th->bg);
   tempo_text(s);
   text(8, 30, s, th->accent, FONT_BIG);
   text(8 + text_width(s, FONT_BIG) + 6, 46, song.sync ? "BPM EXT" : "BPM", th->dim, FONT_SMALL);
-  /* the theme: the screen is already in it (turning THEME recolors everything), so its name and colors */
   text(8, 84, "THEME", th->dim, FONT_SMALL);
   text(8, 100, th->name, th->accent, FONT_BIG);
   for (int k = 0; k < TRACKS; k++) {
@@ -1429,8 +1370,8 @@ static void draw_all(void) {
 
 /* ---- changing things */
 static int dirty, save_pending;
-static uint32_t stopped_at; /* a save waits for the sound to stop */
-static uint32_t ask_until;  /* a question is up (clear the pattern?) until then: OCT+ yes, OCT- no */
+static uint32_t stopped_at;
+static uint32_t ask_until;
 
 static void set_page(int p) {
   if (p != page) {
@@ -1449,9 +1390,9 @@ static void set_track(int t) {
   }
   int old = track;
   track = t;
-  cc_dump(); /* a controller on channel 10 follows the track */
+  cc_dump();
   draw_track_chip();
-  if (page == PG_PATTERN) { /* the cursor moves with it */
+  if (page == PG_PATTERN) {
     draw_row(old);
     draw_row(t);
   } else if (page == PG_MIX) {
@@ -1463,15 +1404,15 @@ static void set_track(int t) {
   draw_knobs();
 }
 
-static void changed(int id) { /* a parameter changed: show it where it shows (and a MIDI track: send it) */
+static void changed(int id) {
   dirty = 1;
   cc_send(id);
   const track_t *d = &song.track[track];
-  if (id >= P_CC0 && id <= P_CC3) { /* a controller, as it turns */
+  if (id >= P_CC0 && id <= P_CC3) {
     midi_out(0xB0 | (d->mch & 15), d->ccn[id - P_CC0], d->cc[id - P_CC0]);
   } else if (id == P_PROG && d->prog) {
     midi_out(0xC0 | (d->mch & 15), d->prog - 1, 0);
-  } else if (id >= P_CCN0 && id <= P_CCN3) { /* its value knob is named by it */
+  } else if (id >= P_CCN0 && id <= P_CCN3) {
     for (int k = 0; k < 4; k++) {
       if (knobs[k] == id - P_CCN0 + P_CC0) {
         draw_knob(k);
@@ -1494,10 +1435,10 @@ static void changed(int id) { /* a parameter changed: show it where it shows (an
   if (id == P_MACHINE || id == P_VOICE || id == P_STVOICE) {
     draw_track_chip();
   }
-  if (id == P_MACHINE) { /* another machine: other values for the controller (an engine's eight, its preset) */
+  if (id == P_MACHINE) {
     cc_dump();
   }
-  if (id == P_MACHINE && page == PG_SOUND) { /* another kind of machine: other pages of knobs */
+  if (id == P_MACHINE && page == PG_SOUND) {
     sub = sub < subpages() ? sub : 0;
   }
   if (page == PG_PATTERN) {
@@ -1517,7 +1458,7 @@ static void changed(int id) { /* a parameter changed: show it where it shows (an
       draw_body();
     }
   }
-  if (id == P_STEP || id == P_MACHINE || id == P_VOICE) { /* the other knobs show this step, this machine */
+  if (id == P_STEP || id == P_MACHINE || id == P_VOICE) {
     draw_knobs();
   } else {
     for (int k = 0; k < 4; k++) {
@@ -1528,7 +1469,6 @@ static void changed(int id) { /* a parameter changed: show it where it shows (an
   }
 }
 
-/* detents turned this pass -> steps: a slow turn is 1 a detent, a fast spin up to 4 */
 static int accel(int e, int32_t detents) {
   static uint32_t last[ENC_COUNT];
   uint32_t now = millis(), dt = now - last[e];
@@ -1546,10 +1486,10 @@ static void turn(int id, int e) {
     return;
   }
   int lo = plo(id), hi = phi(id), v = pget(id);
-  if (id == P_VOICE || id == P_STVOICE) { /* one voice a detent, past the ones this machine has none of */
+  if (id == P_VOICE || id == P_STVOICE) {
     int m = machine_of(track), n = v > hi ? hi + 1 : v;
     lo = id == P_STVOICE ? -1 : 0;
-    if (v < 0 && d > 0) { /* from a rest: the track's voice, or the nearest one this machine has */
+    if (v < 0 && d > 0) {
       n = nearest_voice(m, song.track[track].voice);
     } else {
       do {
@@ -1568,7 +1508,7 @@ static void turn(int id, int e) {
   d = hi - lo > 20 ? accel(e, d) : d;
   int n = v + d < lo ? lo : v + d > hi ? hi
                                        : v + d;
-  if (id == P_MACHINE) { /* past the store's empty kit slots */
+  if (id == P_MACHINE) {
     while (machine_empty(n) && n > lo && n < hi) {
       n += d > 0 ? 1 : -1;
     }
@@ -1580,10 +1520,9 @@ static void turn(int id, int e) {
   }
 }
 
-/* ---- the keys: on PATTERN and MIX, white keys are steps / mutes and black keys tracks; else they play */
+/* ---- the keys */
 static int8_t white_of[KEY_COUNT], black_of[KEY_COUNT];
 
-/* with REC: into the step playing, or (stopped) into the cursor's, which then moves on */
 static void record(int t, int v, int vel) {
   int s = playing ? play_step : cursor;
   if (!rec || s < 0) {
@@ -1601,7 +1540,6 @@ static void record(int t, int v, int vel) {
   dirty = 1;
 }
 
-/* a drum voice or a synth note, now; it is also what new steps get */
 static void play(int t, int v, int vel) {
   live_on(t, v, vel);
   if (song.track[t].voice != v) {
@@ -1613,7 +1551,6 @@ static void play(int t, int v, int vel) {
   record(t, v, vel);
 }
 
-/* the drum keys: up the white keys the usual kit, the black keys the rest; SMP: a sample a key */
 static int key_voice(int t, int k) {
   static const int8_t ON_WHITE[16] = {0, 2, 9, 10, 5, 4, 6, 7, 8, 11, 12, 13, 15, 20, 21, 19};
   static const int8_t ON_BLACK[11] = {1, 3, 14, 16, 17, 18, -1, -1, -1, -1, -1};
@@ -1625,7 +1562,6 @@ static int key_voice(int t, int k) {
   return v >= 0 && machine_has(m, v) ? v : -1;
 }
 
-/* the keys edit steps on PATTERN (until REC: then they play, as everywhere) and mutes on MIX */
 static int keys_edit(void) { return page == PG_MIX || (page == PG_PATTERN && !rec); }
 
 static void keys_pattern(void) {
@@ -1639,7 +1575,7 @@ static void keys_pattern(void) {
       if (!is_synth(b)) {
         live_on(b, song.track[b].voice, 100);
       }
-    } else if (w >= 0 && w < song.length) { /* a rest, or the track's voice (note) */
+    } else if (w >= 0 && w < song.length) {
       pattern_t *p = pat();
       if (p->flag[track][w] & STEP_ON) {
         p->flag[track][w] = 0;
@@ -1684,9 +1620,9 @@ static void keys_play(void) {
   for (int k = 0; k < KEY_COUNT; k++) {
     if (key_pressed(k)) {
       if (is_synth(track)) {
-        held[k] = (uint8_t)(base + k); /* a key stops the note it started, whatever the octave or track is now */
+        held[k] = (uint8_t)(base + k);
         held_t[k] = (uint8_t)track;
-        play(track, held[k], key_velocity(k)); /* (the FM-1's keys: 100) */
+        play(track, held[k], key_velocity(k));
       } else if (key_voice(track, k) >= 0) {
         play(track, key_voice(track, k), key_velocity(k));
       }
@@ -1699,8 +1635,6 @@ static void keys_play(void) {
 }
 
 #if FOMA_SMK37
-/* the SMK-37's keybed (its note keys are the pads): it plays on every page, and with REC records as the keys do.
- * A drum track: the middle 27 keys play its voices, as the FM-1's keys do */
 static void keys_keybed(void) {
   static uint8_t held[KEYBED_COUNT], held_t[KEYBED_COUNT];
   int base = KEY_FIRST_NOTE - KEYBED_F3 + 12 * octave;
@@ -1721,10 +1655,7 @@ static void keys_keybed(void) {
   }
 }
 #endif
-
-/* ---- MIDI controllers (CC.md): channels 1..9 set tracks 1..9, channel 10 the track chosen, channel 16 the song.
- * A CC's 0..127 covers the parameter's whole range. With CC OUT on, a change made here is sent back, so a
- * controller's lights follow (not what came in: no echo) */
+/* ---- MIDI controllers */
 static const uint8_t TRACK_CC[][2] = {
     {7, P_LEVEL}, {9, P_MUTE}, {14, P_MACHINE}, {15, P_VOICE}, {3, P_PRESET}, {94, P_SEND}, {91, P_RSEND}, {93, P_CSEND}, {89, P_DUCK}, {20, P_SE0}, {21, P_SE1}, {22, P_SE2}, {23, P_SE3}, {24, P_SE4}, {25, P_SE5}, {26, P_SE6}, {27, P_SE7}, {28, P_TUNE}, {29, P_DECAY}, {30, P_TONE}, {31, P_EXTRA}, {73, P_ATK}, {75, P_DEC}, {70, P_SUS}, {72, P_REL}, {85, P_FENV}, {86, P_GATE}, {87, P_MONO}, {5, P_SLIDE}, {102, P_MCH}, {103, P_PROG}, {104, P_VELO}, {105, P_CC0}, {106, P_CC1}, {107, P_CC2}, {108, P_CC3}, {109, P_CCN0}, {110, P_CCN1}, {111, P_CCN2}, {112, P_CCN3}};
 enum { X_PLAY = PARAMS,
@@ -1734,9 +1665,9 @@ static const uint8_t SONG_CC[][2] = {
     {20, P_BPM}, {21, P_SWING}, {22, P_LENGTH}, {23, P_THEME}, {24, P_DTIME}, {25, P_DFDBK}, {26, P_RSIZE}, {27, P_RDAMP}, {28, P_CRATE}, {29, P_CDEPTH}, {30, P_PUMP}, {31, P_FILTER}, {85, P_RESO}, {86, P_DRIVE}, {87, P_DTYPE}, {88, P_CLOCK}, {102, X_PLAY}, {103, X_PATTERN}, {104, X_TRACK}};
 #define N_TRACK_CC (int)(sizeof TRACK_CC / sizeof TRACK_CC[0])
 #define N_SONG_CC (int)(sizeof SONG_CC / sizeof SONG_CC[0])
-static int from_midi; /* the change came in as a CC: don't send it back */
+static int from_midi;
 
-static void set_playing(int on) { /* the engine starts and stops with the clock (soon: the next block) */
+static void set_playing(int on) {
   if (on != playing) {
     on ? clock_start() : clock_stop();
   }
@@ -1747,7 +1678,7 @@ static void set_pattern(int pt) {
   if (pt != song.pattern && pt >= 0 && pt < PATTERNS) {
     song.pattern = (uint8_t)pt;
     dirty = 1;
-    if (!playing) { /* (playing, the screen changes with the sound, at the end of the pattern) */
+    if (!playing) {
       if (page == PG_PATTERN) {
         draw_body();
       }
@@ -1757,8 +1688,6 @@ static void set_pattern(int pt) {
   draw_transport();
 }
 
-/* PRESETS: turning picks the next pattern. Stopped, it changes now; playing, it is chosen once the knob rests
- * (passing a pattern on the way doesn't queue it), and plays when the one playing ends */
 #define PICK_MS 400
 static void pick_pattern(int d) {
   int pt = (picking >= 0 ? picking : song.pattern) + d;
@@ -1786,7 +1715,7 @@ static void pick_pattern(int d) {
   toast(s);
 }
 
-static int has_param(int id) { /* the selected track's machine has it (a drum machine has no envelope ...) */
+static int has_param(int id) {
   int e = engine_of(track) >= 0, m = is_midi(track);
   if (is_se(id) || id == P_PRESET || (id >= P_ATK && id <= P_MONO) || id == P_FENV || id == P_SLIDE) {
     return e;
@@ -1808,7 +1737,7 @@ static int has_param(int id) { /* the selected track's machine has it (a drum ma
 
 static int cc_of(int v, int lo, int hi) { return hi > lo ? ((v - lo) * 127 + (hi - lo) / 2) / (hi - lo) : 0; }
 
-static void cc_send(int id) { /* the selected track's parameter (on its channel and 10), or the song's (16) */
+static void cc_send(int id) {
   if (!song.ccout || from_midi) {
     return;
   }
@@ -1828,7 +1757,7 @@ static void cc_send(int id) { /* the selected track's parameter (on its channel 
   }
 }
 
-static void cc_dump(void) { /* all of the selected track's, on channel 10 */
+static void cc_dump(void) {
   if (!song.ccout) {
     return;
   }
@@ -1841,12 +1770,12 @@ static void cc_dump(void) { /* all of the selected track's, on channel 10 */
   }
 }
 
-static void cc_in(int ch, int t, int cc, int val) { /* t: the track it is for, or -1 */
+static void cc_in(int ch, int t, int cc, int val) {
   int id = -1;
   for (int i = 0; t >= 0 && i < N_TRACK_CC; i++) {
     id = TRACK_CC[i][0] == cc ? TRACK_CC[i][1] : id;
   }
-  for (int i = 0; ch == 15 && t < 0 && i < N_SONG_CC; i++) { /* channel 16: the song's */
+  for (int i = 0; ch == 15 && t < 0 && i < N_SONG_CC; i++) {
     id = SONG_CC[i][0] == cc ? SONG_CC[i][1] : id;
   }
   if (id < 0) {
@@ -1880,7 +1809,7 @@ static void cc_in(int ch, int t, int cc, int val) { /* t: the track it is for, o
     from_midi = 1;
     if (track == was) {
       changed(id);
-    } else { /* another track: what changed() does for it, then it is shown where it shows */
+    } else {
       const track_t *d = &song.track[track];
       dirty = 1;
       if (id >= P_CC0 && id <= P_CC3) {
@@ -1901,7 +1830,6 @@ static void cc_in(int ch, int t, int cc, int val) { /* t: the track it is for, o
     }
     from_midi = 0;
   }
-  /* what it was, as it is now: "3 CUTOFF 64" */
   int n = 0;
   if (t >= 0) {
     s[n++] = (char)('1' + track), s[n++] = ' ';
@@ -1920,8 +1848,6 @@ static void cc_in(int ch, int t, int cc, int val) { /* t: the track it is for, o
   toast(s);
 }
 
-/* MIDI in (from song.midiin): each track hears its channel (TRK CH, 1..9 at first), and SEL CH (10) plays the
- * track chosen; a drum machine takes General MIDI drum keys, a synth notes. Channel 16's CCs are the song's */
 static void midi_note(int t, int on, int off, int d1, int d2) {
   static const int8_t GM[47] = {1, 0, 4, 2, 5, 3, 6, 9, 6, 9, 7, 10, 7, 8, 11, 8, 12, 11, 12, 15, 11, 13, 11, -1, 12,
                                 18, 17, 18, 18, 16, 19, 19, 13, 14, 20, 20, -1, -1, -1, -1, 21, 21, 21, -1, -1, -1, -1};
@@ -1934,7 +1860,7 @@ static void midi_note(int t, int on, int off, int d1, int d2) {
   } else if (on) {
     int v = d1 >= 35 && d1 <= 81 ? GM[d1 - 35] : -1;
     if (!machine_kit(machine_of(t))) {
-      v = d1 - 36; /* SMP, USER: a sample a key from C */
+      v = d1 - 36;
     }
     if (v >= 0 && machine_has(machine_of(t), v)) {
       play(t, v, d2);
@@ -1945,10 +1871,10 @@ static void midi_note(int t, int on, int off, int d1, int d2) {
 static void midi_in(void) {
   uint8_t st, d1, d2;
   for (int src; (src = midi_read(&st, &d1, &d2));) {
-    if (midi_src() && midi_src() != src) { /* MIDI IN: from one source only */
+    if (midi_src() && midi_src() != src) {
       continue;
     }
-    mlog[mlog_n % MLOG][0] = st, mlog[mlog_n % MLOG][1] = d1, mlog[mlog_n % MLOG][2] = d2; /* for the MIDI IN page */
+    mlog[mlog_n % MLOG][0] = st, mlog[mlog_n % MLOG][1] = d1, mlog[mlog_n % MLOG][2] = d2;
     mlog_n++;
     int ch = st & 0x0F;
     int on = (st & 0xF0) == 0x90 && d2, off = (st & 0xF0) == 0x80 || ((st & 0xF0) == 0x90 && !d2);
@@ -1975,9 +1901,8 @@ static void midi_in(void) {
 }
 
 /* ---- the song to start with */
-/* "b...s..." -> a drum track's steps: a letter a voice, capitals accented, . a rest */
 static void drum_steps(pattern_t *p, int t, const char *s) {
-  static const char CODE[] = "b?s?rplmhcoyiw?tg?jeak"; /* BD . SD . RS CP LT MT HT CH OH CY rIde coWbell . Tamb conGa . ... */
+  static const char CODE[] = "b?s?rplmhcoyiw?tg?jeak";
   for (int i = 0; i < STEPS && s[i]; i++) {
     char c = s[i] >= 'A' && s[i] <= 'Z' ? (char)(s[i] + 32) : s[i];
     for (int v = 0; CODE[v]; v++) {
@@ -1989,7 +1914,6 @@ static void drum_steps(pattern_t *p, int t, const char *s) {
   }
 }
 
-/* a synth track's steps: the notes, then "x" on, "a" accented, "s" sliding into the next */
 static void note_steps(pattern_t *p, int t, const uint8_t *notes, const char *s) {
   for (int i = 0; i < STEPS && s[i]; i++) {
     p->val[t][i] = notes[i];
@@ -1997,7 +1921,7 @@ static void note_steps(pattern_t *p, int t, const uint8_t *notes, const char *s)
   }
 }
 
-static void bt_defaults(void) { /* no Bluetooth device picked (version 10's fields) */
+static void bt_defaults(void) {
   for (int i = 0; i < 6; i++) {
     song.btdev[i] = 0;
   }
@@ -2005,7 +1929,7 @@ static void bt_defaults(void) { /* no Bluetooth device picked (version 10's fiel
   song.btname[0] = 0;
 }
 
-static void midi_defaults(void) { /* channels 1..9: tracks 1..9; 10: the track chosen */
+static void midi_defaults(void) {
   bt_defaults();
   song.midiin = 0;
   song.sync = 0;
@@ -2028,10 +1952,8 @@ static void fx_defaults(void) {
 }
 
 static void default_song(void) {
-  /* a machine per track (a ROM one if it is built in, else the modeled one after it) */
   static const char *const MACHINE[TRACKS][2] = {{"909", "909"}, {"808", "808"}, {"909", "909"}, {"707", "CR78"}, {"DMX", "808"}, {"SDS", "SDS"}, {"606", "CR78"}, {"ANALOG", "ANALOG"}, {"ANALOG", "ANALOG"}};
   static const uint8_t VOICE[TRACKS] = {0, 5, 9, 15, 2, 6, 9, 69, 33};
-  /* one pattern, as plain as a beat gets: a kick on the beat, a clap on 2 and 4, hats between, a one-note bass */
   static const char *const BEAT[3] = {"b...b...b...b...", "....p.......p...", "..c...c...c...c."};
   static const uint8_t BASS[STEPS] = {33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33, 33};
   for (uint32_t i = 0; i < sizeof song; i++) {
@@ -2054,7 +1976,7 @@ static void default_song(void) {
     d->level = 100;
     d->send = 0;
     d->slide = 40;
-    d->mch = (uint8_t)t; /* MIDI out (when the track is that): its own channel, the usual controllers */
+    d->mch = (uint8_t)t;
     d->gate = 50;
     d->velo = 100;
     for (int k = 0; k < 4; k++) {
@@ -2063,9 +1985,9 @@ static void default_song(void) {
       d->cc[k] = CC[k];
     }
   }
-  synth_load(7, 0); /* track 8: ANALOG's SAW LEAD, ready (no steps) */
+  synth_load(7, 0);
   song.track[7].level = 70;
-  for (int k = 0; k < synth_presets(machine_engine(song.track[8].machine)); k++) { /* track 9: ANALOG's SUB BASS */
+  for (int k = 0; k < synth_presets(machine_engine(song.track[8].machine)); k++) {
     const char *n = synth_preset_name(machine_engine(song.track[8].machine), k);
     if (n[0] == 'S' && n[1] == 'U' && n[2] == 'B') {
       synth_load(8, k);
@@ -2081,7 +2003,7 @@ static void default_song(void) {
 static void sanitize(void) {
   song.btrand &= 1u;
   song.btname[sizeof song.btname - 1] = 0;
-  for (int id = 0; id < PARAMS; id++) { /* each saved value back into its range */
+  for (int id = 0; id < PARAMS; id++) {
     for (int t = 0; t < TRACKS; t++) {
       int was = track;
       track = t;
@@ -2099,7 +2021,7 @@ static void sanitize(void) {
       song.track[t].voice = (uint8_t)nearest_voice(machine_of(t), song.track[t].voice);
     }
   }
-  for (int t = 0; t < TRACKS; t++) { /* a synth engine's own */
+  for (int t = 0; t < TRACKS; t++) {
     if (engine_of(t) >= 0) {
       for (int k = 0; k < 8; k++) {
         synth_param_t sp;
@@ -2110,10 +2032,9 @@ static void sanitize(void) {
       }
     }
   }
-  for (int p = 0; p < PATTERNS; p++) { /* a voice this machine has no number for: a rest */
+  for (int p = 0; p < PATTERNS; p++) {
     for (int t = 0; t < TRACKS; t++) {
       for (int s = 0; s < STEPS; s++) {
-        /* (the store's kits come and go with what's loaded: their steps stay) */
         if (song.pat[p].val[t][s] >= (machine_of(t) >= machine_count() - USER_KITS ? USER_MAX : machine_voices(machine_of(t)))) {
           song.pat[p].flag[t][s] = 0;
         }
@@ -2122,13 +2043,12 @@ static void sanitize(void) {
   }
 }
 
-/* a version 7 or 6 song, as it was in song: its 8 patterns were before the effects (6 had none) */
 static void old_layout(int v) {
   uint8_t *b = (uint8_t *)&song, fx[SONG_FX];
   for (uint32_t i = 0; i < SONG_FX; i++) {
     fx[i] = b[SONG6_SIZE + i];
   }
-  for (uint32_t i = 8 * sizeof(pattern_t); i--;) { /* the patterns move up over where the effects were: from the end */
+  for (uint32_t i = 8 * sizeof(pattern_t); i--;) {
     ((uint8_t *)song.pat)[i] = b[SONG_HEAD + i];
   }
   for (uint32_t i = 0; i < SONG_FX; i++) {
@@ -2144,7 +2064,6 @@ static void old_layout(int v) {
   song.version = SONG_VERSION;
 }
 
-/* a version 7 or 6 song from the settings. 1: loaded */
 static int load_old(void) {
   int v = !settings_load(&song, SONG7_SIZE) && song.version == 7 ? 7 : !settings_load(&song, SONG6_SIZE) && song.version == 6 ? 6
                                                                                                                               : 0;
@@ -2156,16 +2075,16 @@ static int load_old(void) {
 
 void setup(void) {
   for (int k = 0, w = 0, b = 0; k < KEY_COUNT; k++) {
-    static const uint8_t IS_BLACK[12] = {0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0}; /* from F */
+    static const uint8_t IS_BLACK[12] = {0, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0};
     white_of[k] = IS_BLACK[k % 12] ? -1 : (int8_t)w++;
     black_of[k] = IS_BLACK[k % 12] ? (int8_t)b++ : -1;
   }
-  drums_store(); /* (before the song: its USER steps) */
+  drums_store();
   if (settings_load(&song, sizeof song) || song.version != SONG_VERSION) {
-    if (!settings_load(&song, SONG9_SIZE) && song.version == 9) { /* the same, without the Bluetooth device */
+    if (!settings_load(&song, SONG9_SIZE) && song.version == 9) {
       song.version = SONG_VERSION;
       bt_defaults();
-    } else if (!settings_load(&song, SONG8_SIZE) && song.version == 8) { /* the same, without the MIDI in settings */
+    } else if (!settings_load(&song, SONG8_SIZE) && song.version == 8) {
       song.version = SONG_VERSION;
       midi_defaults();
     } else if (load_old()) {
@@ -2180,13 +2099,12 @@ void setup(void) {
   draw_all();
 }
 
-/* ---- sharing (fm1.h): fm1buddy keeps songs on its SD card, and brings one back before a gig */
+/* ---- sharing */
 const void *share_get(uint32_t *n) {
   *n = sizeof song;
   return &song;
 }
 
-/* the samples (the store, fm1.h): not while playing; USER is quiet while they change */
 int store_begin(void) {
   if (playing) {
     return SHARE_BUSY;
@@ -2202,7 +2120,6 @@ void store_done(void) {
   toast(store_data(&n) ? "SAMPLES LOADED" : "NO SAMPLES");
 }
 
-/* a song of any version this one loads; it's then the song, and saved */
 int share_put(const void *p, uint32_t n) {
   const uint8_t *b = p;
   int v = n == sizeof song ? SONG_VERSION : n == SONG9_SIZE ? 9
@@ -2242,8 +2159,6 @@ int share_put(const void *p, uint32_t n) {
   return SHARE_OK;
 }
 
-/* ---- the SMK-37's wheels: pitch bend (+-2 semitones) and vibrato on the track chosen; a MIDI track gets them as pitch
- * bend and CC 1 on its channel. A track left goes back to rest. (On the FM-1 they stay at rest: nothing happens) */
 static void wheels(void) {
   static int bend_was, mod_was, track_was = -1;
   int b = pitch_wheel(), m = mod_wheel();
@@ -2277,15 +2192,12 @@ static void wheels(void) {
   mod_was = m;
 }
 
-/* ---- the SMK-37's faders: the four on-screen controls, like KNOB1-4 (K5-K8), but each sets its whole range. FADER
- * BANK turns them into a mixer instead: the levels of tracks 1-4, 5-8 or 9, then back. A fader takes over only once
- * it moves (also after what it controls changes: page, track, bank), so nothing jumps. (The FM-1 has none) */
-#define FBANKS (1 + (TRACKS + FADER_COUNT - 1) / FADER_COUNT) /* 0: the screen; 1..: the mixer */
+#define FBANKS (1 + (TRACKS + FADER_COUNT - 1) / FADER_COUNT)
 static int fbank;
-static void fader_set(int id, int val) { /* a fader's 0..127 over the parameter's range, as a CC (cc_in) */
+static void fader_set(int id, int val) {
   int lo = plo(id), hi = phi(id), v = lo + (val * (hi - lo) + 63) / 127;
   if (id == P_VOICE || id == P_STVOICE) {
-    v = id == P_STVOICE && val < 4 ? -1 : nearest_voice(machine_of(track), v < 0 ? 0 : v); /* (the bottom: a rest) */
+    v = id == P_STVOICE && val < 4 ? -1 : nearest_voice(machine_of(track), v < 0 ? 0 : v);
   }
   if (v != pget(id)) {
     pset(id, v);
@@ -2296,7 +2208,7 @@ static void faders(void) {
   static int last[FADER_COUNT] = {-1, -1, -1, -1}, what[FADER_COUNT];
   for (int i = 0; i < FADER_COUNT; i++) {
     int v = fader(i), t = (fbank - 1) * FADER_COUNT + i;
-    int w = fbank ? 1000 + t : knobs[i] << 8 | track; /* what it controls now */
+    int w = fbank ? 1000 + t : knobs[i] << 8 | track;
     if (w != what[i]) {
       what[i] = w;
       last[i] = -1;
@@ -2310,14 +2222,13 @@ static void faders(void) {
       continue;
     }
     if (fbank && t < TRACKS) {
-      cc_in(0, t, 7, v); /* as CC 7 does: the track's LEVEL, shown where it shows */
+      cc_in(0, t, 7, v);
     } else if (!fbank && knobs[i] != P_NONE && has_param(knobs[i])) {
       fader_set(knobs[i], v);
     }
   }
 }
 
-/* ---- the LEDs */
 static void leds(void) {
   pattern_t *p = pat();
   uint16_t steps = 0;
@@ -2325,7 +2236,7 @@ static void leds(void) {
     steps |= (uint16_t)((p->flag[track][s] & STEP_ON) << s);
   }
   uint32_t held = keys();
-  for (int k = 0; k < KEY_COUNT; k++) { /* (the SMK-37's pads show the white keys in these colors; the FM-1: on / off) */
+  for (int k = 0; k < KEY_COUNT; k++) {
     int w = white_of[k], b = black_of[k], on;
     uint16_t c = th->track[track];
     if (keys_edit()) {
@@ -2335,7 +2246,7 @@ static void leds(void) {
       if (b < 0 && page == PG_MIX) {
         c = w < TRACKS ? th->track[w] : 0;
       } else if (FOMA_SMK37 && b < 0 && w == play_step) {
-        c = WHITE; /* the playhead, in white (the FM-1's: it flips the step's LED) */
+        c = WHITE;
         on = 1;
       } else if (b < 0 && w < STEPS) {
         c = voice_color(track, p->val[track][w]);
@@ -2354,12 +2265,13 @@ static void leds(void) {
   led_button(BTN_PLAY, playing && (play_step & 3) != 3);
   led_button(BTN_REC, rec);
   led_button(BTN_SAVE, dirty);
-  led_button(BTN_OCT_DOWN, ask_until ? 1 : octave < 0); /* both lit: they answer */
+  led_button(BTN_OCT_DOWN, ask_until ? 1 : octave < 0);
   led_button(BTN_OCT_UP, ask_until ? 1 : octave > 0);
   led_button(BTN_KNOB_BANK, subpages() > 1);
   led_button(BTN_FADER_BANK, fbank != 0);
   led_backlight(song.lights);
 }
+
 static void load_bank_song(int idx) {
   if (idx < 0 || idx >= SONG_BANK_COUNT) {
     return;
@@ -2442,15 +2354,14 @@ static void load_bank_song(int idx) {
   draw_all();
   toast(bs->name);
 }
+
 void loop(void) {
   static int8_t step_drawn = -1;
   static uint8_t pattern_drawn, playing_drawn;
   static uint16_t hits_seen[TRACKS];
   uint32_t now = millis();
 #if FOMA_BLUETOOTH
-  { /* Bluetooth MIDI: always on in this build. The device picked on the BLUETOOTH page is connected to whenever it's
-     * around: while not linked, the FM-1 looks for it (3 s, every 5 s) and connects; a link not made in 5 s is left and
-     * it looks again. The BLUETOOTH page looks all the time, for its list. The MIDI IN page says how it's doing */
+  {
     static uint8_t on, said = 0xFF, linking;
     static uint32_t scan_at, conn_at;
     bt_status_t b;
@@ -2459,7 +2370,7 @@ void loop(void) {
     }
     bt_status(&b);
     int want = on && bt_picked();
-    if (want != linking) { /* (picked or forgotten) */
+    if (want != linking) {
       linking = (uint8_t)want;
       ble_central(want);
       scan_at = now - 10000u;
@@ -2473,10 +2384,10 @@ void loop(void) {
         conn_at = scan_at = now;
       }
     } else if (want && (b.ble_state == BLE_CONNECTING || b.ble_state == BLE_DISCOVERING) && now - conn_at > 5000u) {
-      ble_disconnect(); /* (not linked in 5 s: it went, or won't have us; look again) */
+      ble_disconnect();
       scan_at = now - 5001u;
     }
-    if (bt_tab() && button_pressed(BTN_OCT_DOWN) && bt_picked()) { /* forget the one picked */
+    if (bt_tab() && button_pressed(BTN_OCT_DOWN) && bt_picked()) {
       if (b.ble_role && b.ble_state != BLE_ADVERTISING && b.ble_state != BLE_SCANNING) {
         ble_disconnect();
       }
@@ -2485,13 +2396,13 @@ void loop(void) {
       toast("FORGOTTEN: SAVE KEEPS IT");
       draw_btpage(1);
     }
-    if (bt_tab() && button_pressed(BTN_OCT_UP)) { /* pick the device under the cursor */
+    if (bt_tab() && button_pressed(BTN_OCT_UP)) {
       uint8_t a[6];
       int r;
       char nm[25];
       if (ble_device(bt_cur, nm, 0) == 0 && ble_device_addr(bt_cur, a, &r) == 0) {
         if (b.ble_role && b.ble_state != BLE_ADVERTISING && b.ble_state != BLE_SCANNING) {
-          ble_disconnect(); /* (from the one before) */
+          ble_disconnect();
         }
         for (int k = 0; k < 6; k++) {
           song.btdev[k] = a[k];
@@ -2521,14 +2432,13 @@ void loop(void) {
   }
 #endif
 
-  /* the buttons */
   if (button_pressed(BTN_SEQ)) {
     set_page(PG_PATTERN);
   }
   if (button_pressed(B_SOUND)) {
     set_page(PG_SOUND);
   }
-  if (button_pressed(B_MIX)) { /* SCOPE (play right away), then MIX, then MIDI IN, then SCOPE */
+  if (button_pressed(B_MIX)) {
     set_page(page == PG_SCOPE ? PG_MIX : page == PG_MIX ? PG_MIDI
                                                         : PG_SCOPE);
   }
@@ -2538,8 +2448,8 @@ void loop(void) {
   if (button_pressed(BTN_GLO)) {
     set_page(PG_GLOBAL);
   }
-  int answered = 0;                              /* an OCT press that answered a question does not change the octave */
-  if (ask_until && button_pressed(BTN_OCT_UP)) { /* yes: clear the pattern */
+  int answered = 0;
+  if (ask_until && button_pressed(BTN_OCT_UP)) {
     pattern_t *p = pat();
     for (uint32_t i = 0; i < sizeof p->flag; i++) {
       (&p->flag[0][0])[i] = 0;
@@ -2551,21 +2461,21 @@ void loop(void) {
       draw_body();
     }
     draw_knobs();
-  } else if (ask_until && (button_pressed(BTN_OCT_DOWN) || (int32_t)(now - ask_until) >= 0)) { /* no */
+  } else if (ask_until && (button_pressed(BTN_OCT_DOWN) || (int32_t)(now - ask_until) >= 0)) {
     answered = button_pressed(BTN_OCT_DOWN);
     ask_until = 0;
     toast("KEPT");
   }
-  if (button_pressed(BTN_ENV)) { /* clear the pattern? */
+  if (button_pressed(BTN_ENV)) {
     ask_until = now + 4000;
     toast("CLEAR? OCT+");
     toast_until = ask_until;
   }
-  if (button_pressed(B_RATCHET) && page == PG_PATTERN) { /* the cursor's step: its ratchet, x1 .. x8, round */
+  if (button_pressed(B_RATCHET) && page == PG_PATTERN) {
     uint8_t *f = &pat()->flag[track][cursor];
     int r = ((*f & STEP_RAT) >> RAT_SHIFT) + 1;
     r = r >= RATCHETS ? 0 : r;
-    if (!(*f & STEP_ON)) { /* on a rest: the step comes on with the track's voice */
+    if (!(*f & STEP_ON)) {
       pat()->val[track][cursor] = song.track[track].voice;
       *f |= STEP_ON;
       r = 1;
@@ -2577,13 +2487,13 @@ void loop(void) {
     draw_cell(track, cursor);
     dirty = 1;
   }
-  if (button_pressed(BTN_SEL) && page == PG_PATTERN && is_synth(track)) { /* slide the cursor's step into the next */
+  if (button_pressed(BTN_SEL) && page == PG_PATTERN && is_synth(track)) {
     int v = !pget(P_STSLIDE);
     pset(P_STSLIDE, v);
     changed(P_STSLIDE);
     toast(v ? "SLIDE ON" : "SLIDE OFF");
   }
-  if ((button_pressed(BTN_SEL) || button_pressed(BTN_KNOB_BANK)) && subpages() > 1) { /* KNOB BANK: the SMK-37's */
+  if ((button_pressed(BTN_SEL) || button_pressed(BTN_KNOB_BANK)) && subpages() > 1) {
     sub = (sub + 1) % subpages();
     draw_knobs();
     if (page == PG_SOUND) {
@@ -2597,12 +2507,12 @@ void loop(void) {
   if (button_pressed(BTN_PLAY)) {
     set_playing(!playing);
   }
-  if (button_pressed(BTN_FADER_BANK)) { /* the SMK-37's own buttons */
+  if (button_pressed(BTN_FADER_BANK)) {
     static const char *const BANK[FBANKS] = {"FADERS ON SCREEN", "FADERS LEVEL 1-4", "FADERS LEVEL 5-8", "FADER LEVEL 9"};
     fbank = (fbank + 1) % FBANKS;
     toast(BANK[fbank]);
   }
-  pick_pattern(button_pressed(BTN_RIGHT) - button_pressed(BTN_LEFT)); /* < >: the pattern before, after */
+  pick_pattern(button_pressed(BTN_RIGHT) - button_pressed(BTN_LEFT));
   if (button_pressed(BTN_REC)) {
     rec = !rec;
     toast(rec ? "REC ON" : "REC OFF");
@@ -2617,32 +2527,7 @@ void loop(void) {
       stopped_at = now - 1000;
     }
   }
-  int oct = ask_until || answered || bt_tab() ? octave : octave + button_pressed(BTN_OCT_UP) - button_pressed(BTN_OCT_DOWN);
-  if (oct != octave && oct >= -3 && oct <= 2) {
-    char s[16] = "OCTAVE ";
-    octave = oct;
-    format_int(s + 7, octave);
-    toast(s);
-  }
-
-  /* the encoders: the same on every page */
-  int t = track + encoder(ENC_SELECT);
-  set_track(t < 0 ? 0 : t >= TRACKS ? TRACKS - 1
-                                    : t);
-  pick_pattern(encoder(ENC_PRESETS));
-  if (picking >= 0 && (!playing || millis() - picked_at >= PICK_MS)) {
-    set_pattern(picking);
-  }
-  turn(P_BPM, ENC_ALGORITHM);
-  for (int k = 0; k < 4; k++) {
-#if FOMA_BLUETOOTH
-    if (bt_tab() && k == 0) {
-      bt_turn(encoder(ENC_KNOB1));
-      continue;
-    }
-#endif
-    turn(knobs[k], ENC_KNOB1 + k);
-    if (songs_tab() && button_pressed(BTN_OCT_UP)) {
+  if (songs_tab() && button_pressed(BTN_OCT_UP)) {
     load_bank_song(song_cur);
   }
   int oct = ask_until || answered || bt_tab() || songs_tab() ? octave : octave + button_pressed(BTN_OCT_UP) - button_pressed(BTN_OCT_DOWN);
@@ -2653,7 +2538,6 @@ void loop(void) {
     toast(s);
   }
 
-  /* the encoders: the same on every page */
   int t = track + encoder(ENC_SELECT);
   set_track(t < 0 ? 0 : t >= TRACKS ? TRACKS - 1
                                     : t);
@@ -2674,10 +2558,8 @@ void loop(void) {
       continue;
     }
     turn(knobs[k], ENC_KNOB1 + k);
-  }     
   }
 
-  /* the keys and MIDI */
   if (page == PG_PATTERN && !rec) {
     keys_pattern();
   } else if (page == PG_MIX) {
@@ -2697,7 +2579,6 @@ void loop(void) {
     draw_midi(0);
   }
 
-  /* what the sound side did */
   for (int i = 0; i < TRACKS; i++) {
     if (hits[i] != hits_seen[i]) {
       hits_seen[i] = hits[i];
@@ -2721,19 +2602,19 @@ void loop(void) {
   }
   static uint32_t tempo_drawn, tempo_at;
   uint32_t ext = ext_bpm();
-  if (song.sync && ext != tempo_drawn && (now - tempo_at > 250 || !ext)) { /* following a clock: its tempo */
+  if (song.sync && ext != tempo_drawn && (now - tempo_at > 250 || !ext)) {
     tempo_drawn = ext;
     tempo_at = now;
-    engine_tempo(); /* (the delay follows it) */
+    engine_tempo();
     draw_transport();
     if (page == PG_GLOBAL) {
       draw_global();
     }
   }
-  if (playing != playing_drawn && !playing) { /* (a clock in can stop it too) */
+  if (playing != playing_drawn && !playing) {
     stopped_at = now;
   }
-  if (shown() != pattern_drawn || playing != playing_drawn) { /* the next pattern started: show it */
+  if (shown() != pattern_drawn || playing != playing_drawn) {
     if (shown() != pattern_drawn) {
       if (page == PG_PATTERN) {
         draw_body();
@@ -2745,7 +2626,7 @@ void loop(void) {
     draw_transport();
   }
   static uint32_t cpu_at;
-  if (page == PG_GLOBAL && !bt_tab() && now - cpu_at > 500) {
+  if (page == PG_GLOBAL && !bt_tab() && !songs_tab() && now - cpu_at > 500) {
     cpu_at = now;
     draw_cpu();
   }
@@ -2754,7 +2635,6 @@ void loop(void) {
     draw_track_chip();
   }
 
-  /* saving stalls the sound: only when stopped and quiet */
   if (save_pending && !playing && now - stopped_at > 600) {
     save_pending = 0;
     toast(settings_save(&song, sizeof song) ? "SAVE FAILED" : "SAVED");
@@ -2762,3 +2642,4 @@ void loop(void) {
   }
   leds();
 }
+
