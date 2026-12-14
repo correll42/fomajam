@@ -20,6 +20,7 @@
  * The sound is in engine.c, drums.c and synths.c; the colors are in themes.h. */
 #include "groove.h"
 #include "themes.h"
+#include "song_bank.h"
 
 /* ---- the layout, the same on every page */
 #define HEAD_H 24
@@ -290,7 +291,7 @@ static int nearest_voice(int m, int v) { /* the voice of machine m nearest v tha
   return v;
 }
 
-static int subpages(void) {
+ subpages, subpage_name {
   return page == PG_GLOBAL ? 3 + FOMA_BLUETOOTH : page == PG_FX       ? 4
                                               : page != PG_SOUND      ? 1
                                               : engine_of(track) >= 0 ? 5
