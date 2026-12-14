@@ -292,6 +292,41 @@ static int nearest_voice(int m, int v) { /* the voice of machine m nearest v tha
 }
 
  subpages, subpage_name {
+static int subpages(void) {
+  return page == PG_GLOBAL ? 4 + FOMA_BLUETOOTH : page == PG_FX       ? 4
+                                              : page != PG_SOUND      ? 1
+                                              : engine_of(track) >= 0 ? 5
+                                              : is_midi(track)        ? 3
+                                                                      : 2;
+}
+
+static const char *subpage_name(int i) { /* the tabs on the SOUND and GLOBAL pages */
+#if FOMA_BLUETOOTH
+  static const char *const GLOBAL[5] = {"TEMPO", "SETUP", "MIDI", "BT", "SONGS"};
+#else
+  static const char *const GLOBAL[4] = {"TEMPO", "SETUP", "MIDI", "SONGS"};
+#endif
+  static const char *const DRUM[2] = {"PLAY", "MORE"}, *const SE[3] = {"ENV", "PATCH", "PLAY"}, *const MIDI[3] = {"NOTE", "CC", "CC#"},
+                           *const FX[4] = {"SENDS", "SPACE", "MOTION", "MASTER"};
+  int e = engine_of(track);
+  return page == PG_GLOBAL ? GLOBAL[i % (4 + FOMA_BLUETOOTH)] : page == PG_FX ? FX[i & 3]
+                                                            : e >= 0          ? (i < 2 ? synth_page(e, i) : SE[i - 2])
+                                                            : is_midi(track)  ? MIDI[i % 3]
+                                                                              : DRUM[i & 1];
+}
+
+static void pick_knobs(int *k) {
+  static const uint8_t DRUM_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE};
+  static const uint8_t DRUM_PLAY[4] = {P_TUNE, P_DECAY, P_TONE, P_LEVEL};
+  static const uint8_t DRUM_MORE[4] = {P_MACHINE, P_VOICE, P_EXTRA, P_SEND};
+  static const uint8_t SYN_STEP[4] = {P_STEP, P_STVOICE, P_STACC, P_MACHINE}; /* SLIDE: the SEL button */
+  static const uint8_t SE[5][4] = {{P_SE0, P_SE1, P_SE2, P_SE3}, {P_SE4, P_SE5, P_SE6, P_SE7}, {P_ATK, P_DEC, P_SUS, P_REL}, {P_PRESET, P_FENV, P_LEVEL, P_SEND}, {P_GATE, P_MONO, P_SLIDE, P_TUNE}};
+  static const uint8_t MIX[4] = {P_LEVEL, P_SEND, P_RSEND, P_MUTE};
+  static const uint8_t FX[4][4] = {{P_SEND, P_RSEND, P_CSEND, P_DUCK}, {P_DTIME, P_DFDBK, P_RSIZE, P_RDAMP}, {P_CRATE, P_CDEPTH, P_PUMP, P_NONE}, {P_FILTER, P_RESO, P_DRIVE, P_DTYPE}};
+  static const uint8_t GLOBAL[3][4] = {{P_BPM, P_SWING, P_LENGTH, P_THEME}, {P_CLOCK, P_CCOUT, P_LIGHTS, P_NONE}, {P_MIDIIN, P_SYNC, P_SELCH, P_RXCH}};
+  static const uint8_t MIDI[3][4] = {{P_MCH, P_PROG, P_GATE, P_VELO}, {P_CC0, P_CC1, P_CC2, P_CC3}, {P_CCN0, P_CCN1, P_CCN2, P_CCN3}};
+  static const uint8_t NONE[4] = {P_NONE, P_NONE, P_NONE, P_NONE}; /* (GLOBAL's BT / SONGS: KNOB 1 moves its cursor) */
+  const uint8_t *src = page == PG_GLOBAL && sub >= 3               ? NONE        
   return page == PG_GLOBAL ? 3 + FOMA_BLUETOOTH : page == PG_FX       ? 4
                                               : page != PG_SOUND      ? 1
                                               : engine_of(track) >= 0 ? 5
@@ -1281,6 +1316,59 @@ static void draw_cpu(void) { /* how much of the time the sound takes (on the FM-
 }
 
 static void draw_btpage(int all);
+static int songs_tab(void) { return page == PG_GLOBAL && sub == 3 + FOMA_BLUETOOTH; }
+static int song_cur = 0;
+
+static void draw_songs_page(int all) {
+  static int song_shown = -1;
+  if (!all && song_shown == song_cur) {
+    return;
+  }
+  song_shown = song_cur;
+  rect(0, BODY_Y, SCREEN_W, 158 - BODY_Y, th->bg);
+  text(8, 28, "SONG BANK", th->accent, FONT_SMALL);
+  int top = song_cur < 5 ? 0 : song_cur - 4;
+  for (int row = 0; row < 5 && top + row < SONG_BANK_COUNT; row++) {
+    int i = top + row, y = 48 + row * 18;
+    if (i == song_cur) {
+      rect(0, y - 2, SCREEN_W, 17, th->accent);
+    }
+    uint16_t c = i == song_cur ? th->bg : th->text;
+    text(8, y, SONG_BANK[i].name, c, FONT_SMALL);
+    char b[8];
+    format_int(b, SONG_BANK[i].bpm);
+    text(210, y, b, c, FONT_SMALL);
+  }
+  text(8, 142, "KNOB 1 MOVE   OCT+ LOAD", th->dim, FONT_SMALL);
+  if (all) {
+    draw_tabs();
+  }
+}
+
+static void songs_turn(int d) {
+  if (!d || SONG_BANK_COUNT <= 0) {
+    return;
+  }
+  song_cur += d > 0 ? 1 : -1;
+  if (song_cur < 0) {
+    song_cur = 0;
+  }
+  if (song_cur >= SONG_BANK_COUNT) {
+    song_cur = SONG_BANK_COUNT - 1;
+  }
+  draw_songs_page(0);
+}
+
+static void draw_global(void) {
+  char s[16];
+  if (bt_tab()) { /* BT: the Bluetooth MIDI devices */
+    draw_btpage(1);
+    return;
+  }
+  if (songs_tab()) {
+    draw_songs_page(1);
+    return;
+  }
 static void draw_global(void) {
   char s[16];
   if (sub == 3) { /* BT: the Bluetooth MIDI devices */
@@ -2273,7 +2361,88 @@ static void leds(void) {
   led_button(BTN_FADER_BANK, fbank != 0);
   led_backlight(song.lights);
 }
-
+static void load_bank_song(int idx) {
+  if (idx < 0 || idx >= SONG_BANK_COUNT) {
+    return;
+  }
+  set_playing(0);
+  synths_stop();
+  const bank_song_t *bs = &SONG_BANK[idx];
+  uint8_t theme = song.theme, lights = song.lights, midiin = song.midiin, sync = song.sync, selch = song.selch;
+  uint8_t clock = song.clock, ccout = song.ccout, rxch[TRACKS], btdev[6], btrand = song.btrand;
+  char btname[17];
+  for (int t = 0; t < TRACKS; t++) {
+    rxch[t] = song.rxch[t];
+  }
+  for (int k = 0; k < 6; k++) {
+    btdev[k] = song.btdev[k];
+  }
+  for (int k = 0; k < 17; k++) {
+    btname[k] = song.btname[k];
+  }
+  for (uint32_t i = 0; i < sizeof song; i++) {
+    ((uint8_t *)&song)[i] = 0;
+  }
+  song.version = SONG_VERSION;
+  song.theme = theme;
+  song.lights = lights;
+  song.midiin = midiin;
+  song.sync = sync;
+  song.selch = selch;
+  song.clock = clock;
+  song.ccout = ccout;
+  for (int t = 0; t < TRACKS; t++) {
+    song.rxch[t] = rxch[t];
+  }
+  for (int k = 0; k < 6; k++) {
+    song.btdev[k] = btdev[k];
+  }
+  song.btrand = btrand;
+  for (int k = 0; k < 17; k++) {
+    song.btname[k] = btname[k];
+  }
+  song.bpm = bs->bpm;
+  song.swing = bs->swing;
+  song.length = 16;
+  song.dtime = 3;
+  song.dfdbk = 60;
+  song.drive = 24;
+  fx_defaults();
+  for (int t = 0; t < TRACKS; t++) {
+    track_t *d = &song.track[t];
+    d->machine = (uint8_t)machine_find(bs->mach[t], machine_find(bs->fallback[t], 0));
+    d->tune = d->decay = d->tone = d->extra = 64;
+    d->slide = 40;
+    d->mch = (uint8_t)t;
+    d->gate = 50;
+    d->velo = 100;
+    for (int k = 0; k < 4; k++) {
+      static const uint8_t CCN[4] = {74, 71, 1, 10}, CC[4] = {64, 0, 0, 64};
+      d->ccn[k] = CCN[k];
+      d->cc[k] = CC[k];
+    }
+    if (engine_of(t) >= 0) {
+      int np = synth_presets(engine_of(t));
+      synth_load(t, bs->preset[t] < np ? bs->preset[t] : 0);
+    } else {
+      d->voice = (uint8_t)nearest_voice(d->machine, 0);
+    }
+    d->level = bs->level[t];
+    d->send = bs->send[t];
+    d->rsend = bs->rsend[t];
+    d->csend = bs->csend[t];
+    d->duck = bs->duck[t];
+  }
+  for (int p = 0; p < bs->num_pats && p < BANK_MAX_PATS; p++) {
+    song.pat[p] = bs->pats[p];
+  }
+  sanitize();
+  clock_setup();
+  engine_tempo();
+  dirty = 1;
+  draw_all();
+  toast(bs->name);
+}
 void loop(void) {
   static int8_t step_drawn = -1;
   static uint8_t pattern_drawn, playing_drawn;
