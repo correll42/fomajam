@@ -20,8 +20,7 @@
  * The sound is in engine.c, drums.c and synths.c; the colors are in themes.h. */
 #include "groove.h"
 #include "themes.h"
-#include "song_bank.h"
-
+#include "song_bank.h
 /* ---- the layout, the same on every page */
 #define HEAD_H 24
 #define BODY_Y 26
@@ -2643,6 +2642,39 @@ void loop(void) {
     }
 #endif
     turn(knobs[k], ENC_KNOB1 + k);
+    if (songs_tab() && button_pressed(BTN_OCT_UP)) {
+    load_bank_song(song_cur);
+  }
+  int oct = ask_until || answered || bt_tab() || songs_tab() ? octave : octave + button_pressed(BTN_OCT_UP) - button_pressed(BTN_OCT_DOWN);
+  if (oct != octave && oct >= -3 && oct <= 2) {
+    char s[16] = "OCTAVE ";
+    octave = oct;
+    format_int(s + 7, octave);
+    toast(s);
+  }
+
+  /* the encoders: the same on every page */
+  int t = track + encoder(ENC_SELECT);
+  set_track(t < 0 ? 0 : t >= TRACKS ? TRACKS - 1
+                                    : t);
+  pick_pattern(encoder(ENC_PRESETS));
+  if (picking >= 0 && (!playing || millis() - picked_at >= PICK_MS)) {
+    set_pattern(picking);
+  }
+  turn(P_BPM, ENC_ALGORITHM);
+  for (int k = 0; k < 4; k++) {
+#if FOMA_BLUETOOTH
+    if (bt_tab() && k == 0) {
+      bt_turn(encoder(ENC_KNOB1));
+      continue;
+    }
+#endif
+    if (songs_tab() && k == 0) {
+      songs_turn(encoder(ENC_KNOB1));
+      continue;
+    }
+    turn(knobs[k], ENC_KNOB1 + k);
+  }     
   }
 
   /* the keys and MIDI */
