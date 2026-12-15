@@ -27,9 +27,7 @@ HALVE_BELOW = 1e-3  # halve a recording's rate when less than this share of its 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import drums  # noqa: E402
-
-BUDGET = 430 * 1024  # bytes of flash for them all
-
+BUDGET = 370 * 1024  # bytes of flash for them all
 # name on the screen -> its 3-character label on the grid, folder, {voice: file}
 MACHINES = {
   "707": (
